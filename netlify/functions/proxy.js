@@ -19,12 +19,14 @@ export default async (req) => {
     body: req.method === 'POST' ? await req.text() : undefined,
   });
 
-  const headers = new Headers(response.headers);
-  headers.set('Access-Control-Allow-Origin', '*');
+  const body = await response.text();
 
-  return new Response(response.body, {
+  return new Response(body, {
     status: response.status,
-    headers,
+    headers: {
+      'Content-Type': response.headers.get('content-type') || 'application/json',
+      'Access-Control-Allow-Origin': '*',
+    },
   });
 };
 
