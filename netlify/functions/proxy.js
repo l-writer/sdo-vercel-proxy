@@ -1,24 +1,27 @@
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+exports.handler = async function(event, context) {
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Content-Type': 'application/json'
+  };
 
-  if (req.method === 'OPTIONS') {
-    return res.status(204).end();
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers, body: '' };
   }
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+  if (event.httpMethod !== 'POST') {
+    return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method Not Allowed' }) };
   }
 
   const GROQ_KEY = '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';
   const BASE_URL = 'https://api.groq.com/openai/v1';
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const body = event.body ? JSON.parse(event.body) : {};
     const prompt = body.prompt;
     if (!prompt) {
-      return res.status(400).json({ error: 'No prompt provided' });
+      return { statusCode: 400, headers, body: JSON.stringify({ error: 'No prompt provided' }) };
     }
 
     const mRes = await fetch(`${BASE_URL}/models`, {
@@ -26,7 +29,7 @@ export default async function handler(req, res) {
     });
     if (!mRes.ok) {
       const errText = await mRes.text();
-      return res.status(mRes.status).json({ error: `models: ${errText.slice(0, 120)}` });
+      return { statusCode: mRes.status, headers, body: JSON.stringify({ error: `models: ${errText.slice(0, 120)}` }) };
     }
 
     const mData = await mRes.json();
@@ -66,12 +69,12 @@ export default async function handler(req, res) {
       const raw = (data?.choices?.[0]?.message?.content || '').trim();
       const reply = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
       if (reply) {
-        return res.status(200).json({ reply, model });
+        return { statusCode: 200, headers, body: JSON.stringify({ reply, model }) };
       }
     }
 
-    return res.status(lastStatus).json({ error: lastErr });
+    return { statusCode: lastStatus, headers, body: JSON.stringify({ error: lastErr }) };
   } catch (e) {
-    return res.status(500).json({ error: e.message || String(e) });
+    return { statusCode: 500, headers, body: JSON.stringify({ error: e.message || String(e) }) };
   }
-}
+};
