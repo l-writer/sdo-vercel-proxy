@@ -11,7 +11,7 @@ export default async (req) => {
   }
 
   const url = new URL(req.url);
-  const targetUrl = 'https://generativelanguage.googleapis.com' + url.pathname + url.search;
+  const targetUrl = 'https://aiplatform.googleapis.com' + url.pathname + url.search;
 
   const response = await fetch(targetUrl, {
     method: req.method,
